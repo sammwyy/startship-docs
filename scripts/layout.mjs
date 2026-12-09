@@ -35,7 +35,7 @@ function home(page) {
     ['layers', '03 / EXPLORE', 'Platform overview', 'Understand workspaces, releases, and the application router.', '/concepts/platform/'],
   ];
   return `<section class="hero">
-    <div class="eyebrow"><span></span> SELF-HOSTED DEPLOYMENT</div>
+    <div class="eyebrow">SELF-HOSTED DEPLOYMENT</div>
     <h1>${escape(page.title)}</h1>
     <p>${escape(page.description)}</p>
     <a class="button-primary" href="/start/installation/">Get started ${icon('arrow')}</a>
