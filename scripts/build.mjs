@@ -148,7 +148,7 @@ export function build({ input = root, output = join(root, 'dist') } = {}) {
   emit('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(page => `  <url><loc>${site}${page.route}</loc></url>`).join('\n')}\n</urlset>\n`);
   emit('llms.txt', `# Startship\n\n> ${pages[0].description}\n\n- [Overview](${site}/index.md)\n- [Complete documentation](${site}/llms-full.txt)\n\n${groups.slice(1).filter(group => pages.some(page => page.group === group)).map(group =>
     `## ${sections[group]}\n\n${pages.filter(page => page.group === group).map(llmLink).join('\n')}`).join('\n\n')}\n`);
-  emit('llms-full.txt', `# Startship documentation\n\n${pages.map(page => `# ${page.title}\n\nSource: ${site}${page.route}\n\n${page.body}`).join('\n\n---\n\n')}\n`);
+  emit('llms-full.txt', `${pages.map(page => `# ${page.title}\n\nSource: ${site}${page.route}\n\n${page.body}`).join('\n\n---\n\n')}\n`);
   console.log(`Built ${pages.length} documentation pages; all internal links checked.`);
   return pages.length;
 }

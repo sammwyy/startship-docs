@@ -40,6 +40,7 @@ test('build publishes a linked, searchable static site and LLM files', t => {
   assert.match(html, /<span class="hljs-/);
   assert.match(read('start/installation/index.md'), /^# Install Startship\n/);
   assert.match(read('llms.txt'), /https:\/\/docs\.startship\.sh\/start\/installation\/index\.md/);
+  assert.match(read('llms-full.txt'), /^# Startship documentation\n\nSource: https:\/\/docs\.startship\.sh\/\n/);
   assert.match(read('llms-full.txt'), /Source: https:\/\/docs\.startship\.sh\/start\/installation\//);
   assert.match(read('robots.txt'), /Sitemap: https:\/\/docs\.startship\.sh\/sitemap\.xml/);
   assert.match(read('sitemap.xml'), /<loc>https:\/\/docs\.startship\.sh\/start\/installation\/<\/loc>/);
