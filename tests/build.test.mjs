@@ -30,6 +30,7 @@ test('build publishes a linked, searchable static site and LLM files', t => {
   const count = build({ output });
   const read = path => readFileSync(join(output, path), 'utf8');
   assert.match(read('index.html'), /<div class="eyebrow">SELF-HOSTED DEPLOYMENT<\/div>/);
+  assert.match(read('assets/site.css'), /\.toc a \{ break-inside: avoid; \}/);
   const route = '/start/installation/';
   const html = read('start/installation/index.html');
   assert.match(html, /<link rel="canonical" href="https:\/\/docs\.startship\.sh\/start\/installation\/"/);

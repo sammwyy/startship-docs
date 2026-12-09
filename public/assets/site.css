@@ -170,6 +170,7 @@ dialog::backdrop { background: #0d111288; }
   article { display: block; }
   .rail { position: static; max-height: none; border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin: 16px 0; }
   .toc { columns: 2 160px; }
+  .toc a { break-inside: avoid; }
   .rail-links { display: flex; flex-wrap: wrap; gap: 12px; }
 }
 @media (max-width: 680px) {
