@@ -49,4 +49,8 @@ test('build publishes a linked, searchable static site and LLM files', t => {
   const search = JSON.parse(read('search.json'));
   assert.equal(search.length, count);
   assert.ok(search.find(page => page.route === route).headings.some(heading => heading.id === 'docker-compose'));
+  const recoveryRoute = '/guides/recovery/';
+  assert.match(read('guides/recovery/index.md'), /^# Operational recovery\n/);
+  assert.match(read('llms.txt'), /https:\/\/docs\.startship\.sh\/guides\/recovery\/index\.md/);
+  assert.ok(search.find(page => page.route === recoveryRoute).headings.some(heading => heading.id === 'daemon-crash-or-docker-outage'));
 });

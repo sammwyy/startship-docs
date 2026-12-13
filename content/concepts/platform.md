@@ -4,10 +4,10 @@ description: Understand the Startship control plane, build and release workflow,
 order: 10
 ---
 
-- **Control plane:** The Go daemon (`startshipd`) embeds the React dashboard, serves the API and live WebSocket updates, and stores platform state in SQLite. No separate web server or database is required for the control plane.
+- **Control plane:** The Go daemon (`startshipd`) embeds the React dashboard, serves the API and live WebSocket updates, and stores platform state in PostgreSQL. The [installer and Compose file](/reference/configuration/#database) provision a private PostgreSQL container; no separate web server is required.
 - **Builds and runtime:** A project has one source (a Git repository or ZIP archive), one pipeline, and one release history. The daemon uses Docker and Buildx to build and run workloads, can serve static artifacts directly, and can deploy multiple detected components together.
 - **Application router:** The daemon routes application traffic by hostname and path. By default, the dashboard and API listen on port `9000`, separate from the application router on ports `80` and `443`.
-- **Management clients:** The dashboard, `startship` CLI, and MCP clients use the daemon's API. The CLI does not need direct access to Docker or SQLite.
+- **Management clients:** The dashboard, `startship` CLI, and MCP clients use the daemon's API. The CLI does not need direct access to Docker or PostgreSQL.
 
 ## Deploy and serve
 
@@ -18,6 +18,8 @@ order: 10
 | **Release and roll back** | Configure TCP or HTTP readiness checks and keep the previous release serving if a build, test, or readiness check fails. Build without cache or redeploy a successful release from retained artifacts without rebuilding. |
 | **Automate deploys and previews** | Use the GitHub App's signed events or configure a signed GitHub webhook manually. Filter pushes by branch, changed paths, or skip markers. Deploy the configured branch and opt into preview releases for other branches, cleaned up on branch deletion or pull request closure. |
 | **Route traffic with HTTPS** | Claim domains for a workspace, optionally including subdomains, and route by hostname and path. Issue Let's Encrypt certificates or upload your own when connecting a route, and optionally redirect HTTP to HTTPS. |
+| **Environment configuration** | Share variables across environments with [Env Groups](/guides/environments/#workspace-env-groups-and-environment-diff), set [resource limits](/guides/environments/#resource-limits-and-oom-guard-prototype), and apply [edge routing rules](/guides/environments/#edge-routing-rules) without changing the app. |
+| **Continuous GitOps** | Use a [workspace blueprint in Git](/guides/blueprints/#continuous-gitops) to detect drift or reconcile configuration without deploying workloads. |
 | **Sleep idle projects** | Stop runtime containers after a configurable idle period and wake them on the next allowed request. You can also sleep and wake projects manually. |
 | **Organize workloads** | Group resources in workspaces. Move or copy projects, installed apps, services, and eligible volumes between workspaces. |
 

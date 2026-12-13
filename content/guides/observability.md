@@ -4,7 +4,7 @@ description: Monitor uptime, routed traffic, logs, and deployment events.
 order: 80
 ---
 
-Startship keeps short live traffic and host views, plus optional, durable rollups in its SQLite database. New installations retain minute rollups for seven days and hourly rollups for 30 days by default. Workspace limits cannot exceed the platform's policy. A zero day limit disables that tier. Metrics are intentionally lossy under load; the host trends panel exposes dropped observations and export batches.
+Startship keeps short live traffic and host views, plus optional, durable rollups in its PostgreSQL database. New installations retain minute rollups for seven days and hourly rollups for 30 days by default. Workspace limits cannot exceed the platform's policy. A zero day limit disables that tier. Metrics are intentionally lossy under load; the host trends panel exposes dropped observations and export batches.
 
 Environment history includes request counts by HTTP status class, latency histograms, and sampled CPU and memory usage. Services have CPU and memory history, and the local node has CPU, memory and disk history. Gauge averages are weighted by sample count. A missing bucket means there were no samples; it is not a measured zero. Histograms use disjoint upper-bound buckets plus an overflow bucket. The newest buckets may still be partial. Deployments appear separately as events and are not metric labels.
 
@@ -13,6 +13,8 @@ Use **Traffic**, a service's **Resources** tab, or the node's **Host trends** to
 Both export formats omit partial buckets, including the open bucket and buckets still within the two-minute late-sample allowance. The dashboard and metrics query API can still show these buckets as partial.
 
 ## Logs and external export
+
+Use **Logs** to search live and retained output by text, regular expression, or severity. The explorer recognizes structured JSON lines and common plain-text severity prefixes. For equivalent CLI filters, see [Startship CLI](/cli/commands/#deploy-a-project).
 
 Runtime log retention is off until a workspace enables it in **Workspace settings → Observability** and sets both a day limit and a byte limit. Existing Docker tails work independently. Retained logs are best-effort, scoped to the environment and deployment, and can be filtered in **Logs → Retained logs**. Very long output is truncated. Known credential values and common credential patterns are redacted, but user-authored stdout may still disclose sensitive data. Runtime logs from deployments with shared service credentials are not archived.
 
@@ -26,6 +28,7 @@ startship metrics export my-project --environment Production --format csv > metr
 startship metrics query --node local
 startship metrics query --service SERVICE_ID
 startship logs my-project --follow --environment Production --deployment DEPLOYMENT_ID
+startship logs my-project --follow --environment Production --level error --grep timeout
 startship observability get system
 startship observability get my-workspace
 startship observability set my-workspace policy.json
