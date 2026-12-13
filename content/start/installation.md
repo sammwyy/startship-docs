@@ -23,7 +23,9 @@ Once you've reviewed the installer, you can use this one-line equivalent:
 curl -fsSL https://raw.githubusercontent.com/sammwyy/startship/main/install.sh -o install.sh && sudo sh install.sh --dashboard-listen 127.0.0.1:9000
 ```
 
-The installer verifies release checksums, installs `startship` and `startshipd` in `/usr/local/bin`, installs Nixpacks, and starts the daemon. It keeps existing settings in the root-owned `/etc/startship/startshipd.env` and the daemon-writable `/etc/startship/config/startship.toml`. By default, state lives in `/var/lib/startship`, including the SQLite database `startship.db`. The service runs as `startship` with Docker access. Without a running systemd, the script writes the units but cannot start them.
+The installer verifies release checksums, installs `startship` and `startshipd` in `/usr/local/bin`, installs Nixpacks, and starts the daemon. It keeps existing settings in the root-owned `/etc/startship/startshipd.env` and the daemon-writable `/etc/startship/config/startship.toml`. It provisions a private [PostgreSQL container](/reference/configuration/#database) with no network access; the daemon connects over a Unix socket and creates and seeds the schema on first start. Other daemon state lives in `/var/lib/startship` by default. The service runs as `startship` with Docker access. Without a running systemd, the script writes the units but cannot start them.
+
+On a first install from a terminal, omit the explicit dashboard listener to let the [setup wizard](/reference/configuration/#setup-wizard) recommend how to reach the dashboard and configure Git source and domain policies. Run `sudo startship setup` to revisit those settings.
 
 To install a specific release instead of the latest, replace `vX.Y.Z` with a tag from the [releases page](https://github.com/sammwyy/startship/releases). Use the installer from that tag and pass the same version:
 
@@ -49,7 +51,9 @@ Run `sh install.sh --help` for the full list. Values accept `--option VALUE` or 
 | `--acme-email EMAIL` | Account email for Let's Encrypt certificates. |
 | `--network-firewall` | Enable the optional [network firewall](/guides/firewall/#network-firewall-l4) (also `STARTSHIP_NETWORK_FIREWALL=1`). |
 | `--no-nixpacks` | Do not install Nixpacks. |
-| `--no-start` | Install the services without enabling or starting them. |
+| `--setup-mode solo\|team` | Run the setup wizard unattended on first install. |
+| `--no-setup` | Skip the interactive setup wizard. |
+| `--no-start` | Install the systemd services without enabling or starting them. PostgreSQL is still provisioned. |
 
 For example, to keep the dashboard local and leave ports 80 and 443 to another web server:
 
@@ -61,16 +65,16 @@ Settings options are validated, then written to `/etc/startship/config/startship
 
 ## Docker Compose
 
-Install Docker Engine with the Compose plugin and Git. The checkout builds the daemon image; no host Go or Node.js installation is needed. The provided Compose file mounts the host Docker socket and persists daemon state in the `startship-data` volume.
+Install Docker Engine with the Compose plugin and Git. The checkout builds the daemon image; no host Go or Node.js installation is needed. The Compose file mounts the host Docker socket, keeps daemon files in `startship-data`, and provisions [PostgreSQL on an internal network](/reference/configuration/#database).
 
 ```sh
-git clone https://github.com/sammwyy/startship.git
+git clone --branch v0.24.0 https://github.com/sammwyy/startship.git
 cd startship
 docker compose up --build -d
 docker compose logs startship
 ```
 
-Before running on a remote host, change the dashboard mapping in [compose.yaml](https://github.com/sammwyy/startship/blob/main/compose.yaml) from `9000:9000` to `127.0.0.1:9000:9000` (or otherwise restrict access to port 9000). Keep the 80 and 443 mappings if Startship should serve public projects directly. Compose builds the daemon, not the CLI; use a separately built or installed CLI if needed.
+The dashboard mapping in [compose.yaml](https://github.com/sammwyy/startship/blob/v0.24.0/compose.yaml) binds to host loopback (`127.0.0.1:9000:9000`). On a remote host, use a private tunnel to reach it. Keep the 80 and 443 mappings if Startship should serve public projects directly. Compose builds the daemon, not the CLI; use a separately built or installed CLI if needed.
 
 System telemetry measures disk usage at `STARTSHIP_HOST_ROOT` (default `/` on a native install). The provided Compose file mounts the host root read-only at `/host` and measures that path. If using a custom container configuration, bind the filesystem to measure read-only and set `STARTSHIP_HOST_ROOT` to its container path; without a host mount, telemetry does not report the container root filesystem as host disk.
 
@@ -79,13 +83,16 @@ System telemetry measures disk usage at `STARTSHIP_HOST_ROOT` (default `/` on a 
 Install Go 1.26+, Node.js 22.12+ with npm, Make, Git, Docker Engine, and Buildx. The user running the daemon needs Docker access. Node.js is used to build the embedded dashboard, not to run the compiled binary.
 
 ```sh
-git clone https://github.com/sammwyy/startship.git
+git clone --branch v0.24.0 https://github.com/sammwyy/startship.git
 cd startship
 make build
-STARTSHIP_DASHBOARD_ADDR=127.0.0.1:9000 STARTSHIP_HTTP_ADDR=127.0.0.1:8081 STARTSHIP_HTTPS_ADDR=127.0.0.1:8443 ./startshipd
+STARTSHIP_DATABASE_URL='postgres://startship@127.0.0.1:5432/startship?sslmode=disable' \
+  STARTSHIP_DATABASE_PASSWORD_FILE="$HOME/.config/startship/database-password" \
+  STARTSHIP_DASHBOARD_ADDR=127.0.0.1:9000 \
+  STARTSHIP_HTTP_ADDR=127.0.0.1:8081 STARTSHIP_HTTPS_ADDR=127.0.0.1:8443 ./startshipd
 ```
 
-The example keeps all three listeners local and avoids privileged ports. For this run, the application HTTP router is on port 8081. Native source builds do not install Nixpacks; see [Project pipelines](/guides/pipelines/#build-engines) if you plan to use it. For build and test commands, see [Development](/development/local-build/).
+Source builds do not provision PostgreSQL. Before starting the daemon, create an empty database owned by a dedicated login role, save its password in a file readable only by the daemon user, and replace the example connection settings with yours. This example assumes local PostgreSQL and keeps all three Startship listeners local. Native source builds do not install Nixpacks; see [Project pipelines](/guides/pipelines/#build-engines) if you plan to use it. For build and test commands, see [Development](/development/local-build/).
 
 ## Sign in and secure access
 
@@ -105,7 +112,7 @@ Both application router ports need to be available on the configured bind addres
 
 **Pre-1.0 releases have no migration or compatibility guarantee.** A new release can break existing data or configuration. The daemon creates the current schema for a fresh database; it does not migrate older databases, and it may fail to start with one.
 
-Before changing versions, back up the daemon data directory, configuration, and any service or application volumes you need. A service backup alone does not cover the daemon database. If compatibility is uncertain, install fresh with an empty data directory or a new Compose data volume and configure the instance again. Keep the original data and configuration set aside.
+Before changing versions, back up the database, its credentials, the daemon data directory and configuration, and any service or application volumes you need. A service backup alone does not cover the control plane. v0.24.0 does not read or automatically migrate the legacy database file. Use the current installer to provision PostgreSQL when switching a native installation from an older storage backend; replacing the binaries alone does not provision it. If compatibility is uncertain, set up a fresh instance with an empty PostgreSQL database and a fresh data directory, and keep the original data and configuration set aside. See [Operational recovery](/guides/recovery/).
 
 - **Systemd install:** Run `startship update check` to check versions and `sudo startship update` to verify and install the latest release. The updater restarts the daemon. To install a specific release, run `sudo startship update vX.Y.Z`, replacing `vX.Y.Z` with a tag from the [releases page](https://github.com/sammwyy/startship/releases).
 - **Dashboard or remote CLI:** A Platform Admin can use **Updates** or `startship update daemon` on a systemd install with the installer's updater running.
@@ -114,6 +121,6 @@ Before changing versions, back up the daemon data directory, configuration, and 
 
 ## Uninstall
 
-For a systemd install, run `sudo sh install.sh --uninstall` using the installer script. It removes the Startship CLI, daemon, and systemd units, but preserves the data, `/etc/startship/startshipd.env`, `/etc/startship/config/startship.toml`, the service account, and the Nixpacks binary. It does not remove deployed workloads.
+For a systemd install, run `sudo sh install.sh --uninstall` using the installer script. It removes the Startship CLI, daemon, and systemd units, but preserves the database container, data, configuration, credentials, service account, and Nixpacks binary. It does not remove deployed workloads.
 
-For Compose, run `docker compose down` from the checkout to stop and remove the daemon container while keeping its data volume. Do not add `--volumes` unless you intend to remove Compose-managed data. For a source build, stop the daemon and remove the binaries; keep the data directory if you want to reuse it.
+For Compose, run `docker compose down` from the checkout to stop and remove the containers while keeping the daemon, database, and credential volumes. Do not add `--volumes` unless you intend to remove Compose-managed data. For a source build, stop the daemon and remove the binaries; keep the database and data directory if you want to reuse them.

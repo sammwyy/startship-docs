@@ -8,6 +8,40 @@ Each project gets a Production environment. Add Development, Staging, or any cus
 
 Persistent targets share the project's source but can pin a branch or tag, use their own build/runtime variables and per-container resource limits, and deploy on matching branch pushes. Runtime secrets are write-only and versioned. Service bindings attach a workspace service to the selected target and require explicit acknowledgement that the service's credentials and data are shared. Deploy to apply changes; each target has its own release history and active deployment.
 
+## Workspace Env Groups and Environment Diff
+
+Workspace managers create named groups in **Workspace → Env Groups**, add or
+paste `.env` assignments, and see which environments inherit them. Values use
+the same on-disk encryption key as environment secrets. The group view masks
+values by default; only workspace managers can explicitly reveal a value.
+In **Project → Environment → Variables**, attach groups in order of increasing
+precedence. An explicit build or runtime value overrides the group value in its
+own scope; runtime secrets override inherited runtime values. A deployment takes
+an encrypted snapshot, so editing, rotating, or unlinking a group never starts a
+deployment or changes a running container. Choose a clean deployment if a build
+input changed.
+
+Only attach a group to environments whose source code and operators you trust:
+builds and containers can read attached variables. Repository Dockerfiles must
+declare the relevant `ARG` names. Build tooling can embed variables in images
+and outputs; don't put credentials in files you publish from a build.
+
+Use **Compare** in the Variables tab to see missing and different effective inputs
+side by side. **Sync missing** copies keys from source to target without replacing
+target values. A copied secret is encrypted and independent of its source.
+Copying secrets requires workspace management and permission to manage secrets
+in both environments.
+
+The API exposes workspace group CRUD at `/api/workspaces/{workspace}/env-groups`.
+Read an individual group for masked keys and linked environments; use
+`GET|PUT|DELETE /{group}/variables/{key}` to reveal, set, or unset a key, or
+`POST /{group}/import` with `{"content":"KEY=value"}`.
+Under `/api/projects/{project}/environments/{environment}`, use
+`GET /env-groups` for ordered links and their override states,
+`PUT|DELETE /env-groups/{group}` to attach or detach, and
+`GET /diff?target={environment}` or `POST /diff/sync?target={environment}`
+to compare or copy missing keys.
+
 ## Deployment protection
 
 In **Project → Environment → Deployment protection**, choose the selected
@@ -121,6 +155,35 @@ startship canary abort my-project --environment Staging
 ```
 
 Omit `--environment` for Production. Use `--source RELEASE_ID` with `start` to reuse a sealed release, and `configure --no-guardrail` to turn off auto-rollback.
+
+## Resource limits and OOM guard (prototype)
+
+Each persistent environment can set its own memory (MiB), CPU (cores), and process (PIDs) limit under **Environment → Resources**. The limits are opt-in: an empty field keeps the platform default from `STARTSHIP_APP_MEMORY`, `STARTSHIP_APP_CPUS`, and `STARTSHIP_APP_PIDS` for standard deployments and leaves Compose services unlimited. Set a platform default to `0` to make it unlimited. New limits apply on the next deploy, to every app and test container in the environment (as Compose `mem_limit`, `cpus`, and `pids_limit`).
+
+```sh
+startship limits get my-project --environment Staging
+startship limits set my-project --environment Staging --memory 1g --cpus 1.5 --pids 256
+startship limits clear my-project --environment Staging --pids
+startship limits clear my-project --environment Staging
+```
+
+The API is `GET`, `PUT`, and `DELETE /api/projects/{project}/environments/{environment}/limits`. `PUT` changes only the supplied `memory_mb`, `cpus`, and `pids_limit` fields (`0` clears one) and accepts the environment `version` for optimistic concurrency. Memory must be at least 6 MiB and PIDs at least 16.
+
+Startship watches the local Docker daemon and records a container whose state reports `OOMKilled` when it stops. **Containers** shows the kill and live CPU, memory, and process usage against the limits; **Deployments** marks the affected release; **Resources** lists the 200 most recent kills for the project. Select **Container out of memory** (`container.oom_killed`) on a workspace notification channel to receive webhook, Slack, or Discord messages. Containers on remote agents are not watched yet.
+
+## Edge routing rules
+
+Open **Project → Domains → Routing Rules** and select a persistent environment. Add redirects to send visitors to a new URL, rewrites to change the path forwarded to the app without changing the browser URL, or rules to set, append, or remove response headers. Rules can match exact paths, prefixes, or wildcards. The first matching redirect or rewrite wins; response header rules match the original request path. Saved rules apply at the edge without redeploying and don't create a domain route on their own.
+
+Use the tester to check which rules a request would match without sending it to the app. The CLI defaults to Production; use `--environment` to target a different environment.
+
+```sh
+startship routing add-redirect my-project --environment Staging --path /old --target /new
+startship routing test my-project --environment Staging --path /old
+startship routing list my-project --environment Staging
+```
+
+The API uses `GET|PUT /api/projects/{project}/environments/{environment}/routing-rules` and `POST /api/projects/{project}/environments/{environment}/routing-rules/test`. To update rules, send the new ordered `rules` array and the current `version` from the GET response.
 
 ## Docker Compose
 

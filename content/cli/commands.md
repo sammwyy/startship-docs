@@ -76,7 +76,7 @@ startship logs website
 startship containers list website
 ```
 
-`startship logs website` shows the build log; use `startship logs --container CONTAINER_ID` for runtime output. Use IDs when names are ambiguous. `startship --json` before a command requests the API response as JSON. `startship projects env set` replaces the whole environment, not just the named keys.
+`startship logs website` shows the build log; use `startship logs --container CONTAINER_ID` for runtime output and add `--follow` to stream it live. Filter any `logs` command with `--grep PATTERN` (case-insensitive text; add `--regex` for a regular expression) and `--level error|warn|info|debug`, which reads JSON `level`/`severity`/`lvl` fields and common plain-text prefixes such as `[WARN]` or `ERROR:`. `--json` after `logs` keeps only structured JSON lines and prints them as JSONL, for example `startship logs --container web --follow --level error --json | jq .`. Use IDs when names are ambiguous. `startship --json` before a command requests the API response as JSON. `startship projects env set` replaces the whole environment, not just the named keys.
 
 For a ZIP source, create a project with `startship projects create website Team --zip ./site.zip` or replace its source with `startship projects source website --zip ./site.zip`. Uploading does not deploy the project; run `startship deploy website --wait`. ZIP sources do not receive Git webhooks.
 
@@ -191,7 +191,13 @@ manual source with `projects source ID` and a JSON object containing
 
 | Task | Command |
 | --- | --- |
+| Configure dashboard access and platform policies | `sudo startship setup` |
+| Inspect platform Git source and domain policies | `startship system policies show` |
 | Inspect project routes | `startship routes list website` |
+| Test edge rules without sending a request to the app | `startship routing test website --environment Staging --path /old` |
+| List reusable workspace environment variables | `startship env-groups list Team` |
+| Inspect environment resource limits | `startship limits get website --environment Staging` |
+| Check continuous GitOps status | `startship gitops status --workspace Team` |
 | Inspect allowed workspace domains | `startship domains list Team` |
 | Set independent apex or descendant access | `startship domains policy Team example.com descendants restricted` |
 | List assignments | `startship domains grants list Team example.com` |

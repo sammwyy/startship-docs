@@ -24,7 +24,9 @@ Use **Build without cache** when you need a fresh build. **Redeploy selected** s
 2. In the project, open **Domains** and select **Connect domain**. Enter the hostname and a path prefix such as `/`. If your release has more than one container, select the destination. Use the resulting route URL, not the dashboard port, to open your app.
 3. To use HTTPS, request or upload a matching certificate under workspace **Certificates**. See [Daemon configuration](/reference/configuration/#https-and-certificates) for ACME prerequisites.
 
-For a local source build with the [installation example](/start/installation/#build-from-source), use `localhost` as the hostname and `/` as the path, then open `http://localhost:8081`. A Platform Admin can add the route without a workspace domain claim.
+For a local source build with the [installation example](/start/installation/#build-from-source), use `localhost` as the hostname and `/` as the path, then open `http://localhost:8081`. If workspace domain restrictions are enabled, check the [platform security policies](/reference/configuration/#platform-security-policies) before attaching the route.
+
+For redirects, URL rewrites, or response headers, use [routing rules](/guides/environments/#edge-routing-rules) on the selected environment.
 
 ## 4. Add data and automate future releases
 
