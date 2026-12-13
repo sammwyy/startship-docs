@@ -1,6 +1,5 @@
 const repo = 'https://github.com/sammwyy/startship';
 const docs = 'https://github.com/sammwyy/startship-docs';
-const landing = 'https://startship.sh';
 const icons = {
   search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>',
@@ -66,7 +65,7 @@ function rail(page) {
   </aside>`;
 }
 
-export function renderPage(page, pages, html, { site, sections }) {
+export function renderPage(page, pages, html, { site, landing, sections }) {
   const title = page ? page.route === '/' ? page.title : `${page.title} · Startship Docs` : 'Page not found · Startship Docs';
   const description = page?.description ?? 'This page could not be found in the Startship documentation.';
   const url = page ? `${site}${page.route}` : '';

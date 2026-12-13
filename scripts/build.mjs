@@ -9,6 +9,7 @@ import { renderPage } from './layout.mjs';
 
 export const root = fileURLToPath(new URL('../', import.meta.url));
 export const site = 'https://docs.startship.sh';
+const landing = 'https://startship.sh';
 export const sections = {
   start: 'Get started', concepts: 'Concepts', guides: 'Guides', cli: 'CLI',
   api: 'API & automation', reference: 'Reference', development: 'Development',
@@ -136,18 +137,22 @@ export function build({ input = root, output = join(root, 'dist') } = {}) {
   const raw = page => `${page.route}index.md`;
   const llmLink = page => `- [${page.title}](${site}${raw(page)}): ${page.description}`;
   for (const page of pages) {
-    emit(`${page.route}index.html`, renderPage(page, pages, renderContent(page), { site, sections }));
+    emit(`${page.route}index.html`, renderPage(page, pages, renderContent(page), { site, landing, sections }));
     emit(raw(page), `# ${page.title}\n\n${page.body}\n`);
   }
-  emit('404.html', renderPage(null, pages, '', { site, sections }));
+  emit('404.html', renderPage(null, pages, '', { site, landing, sections }));
   emit('search.json', JSON.stringify(pages.map(({ title, description, route, headings, body }) => ({
     title, description, route, headings, body,
   }))));
   emit('CNAME', 'docs.startship.sh\n');
   emit('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${site}/sitemap.xml\n`);
   emit('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(page => `  <url><loc>${site}${page.route}</loc></url>`).join('\n')}\n</urlset>\n`);
-  emit('llms.txt', `# Startship\n\n> ${pages[0].description}\n\n- [Overview](${site}/index.md)\n- [Complete documentation](${site}/llms-full.txt)\n\n${groups.slice(1).filter(group => pages.some(page => page.group === group)).map(group =>
-    `## ${sections[group]}\n\n${pages.filter(page => page.group === group).map(llmLink).join('\n')}`).join('\n\n')}\n`);
+  const llmSections = groups.flatMap(group => {
+    const links = pages.filter(page => page.group === group).map(llmLink);
+    return links.length ? [`## ${sections[group] ?? 'Overview'}\n\n${links.join('\n')}`] : [];
+  });
+  llmSections.push(`## Other resources\n\n- [Complete documentation](${site}/llms-full.txt): Every documentation page in one Markdown file.\n- [Startship website](${landing}): Product overview and links to get started.`);
+  emit('llms.txt', `# Startship\n\n> ${pages[0].description}\n\n${llmSections.join('\n\n')}\n`);
   emit('llms-full.txt', `${pages.map(page => `# ${page.title}\n\nSource: ${site}${page.route}\n\n${page.body}`).join('\n\n---\n\n')}\n`);
   console.log(`Built ${pages.length} documentation pages; all internal links checked.`);
   return pages.length;

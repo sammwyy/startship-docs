@@ -23,7 +23,7 @@ API: `GET /api/me/tokens`, `POST /api/me/tokens` (`name`, `workspaces`, `all_wor
 
 ## MCP server
 
-The endpoint is `https://YOUR-STARTSHIP/api/mcp`, using the MCP Streamable HTTP transport in stateless mode (protocol `2025-06-18`, also `2025-03-26` and `2024-11-05`). Authenticate with a token that has MCP enabled:
+The endpoint is `https://YOUR-STARTSHIP/api/mcp` on your own Startship dashboard host, not on the documentation site. It uses the MCP Streamable HTTP transport in stateless mode (protocol `2025-06-18`, also `2025-03-26` and `2024-11-05`). Create a token with **MCP** enabled and scope it to the workspace you want to use. Replace the host and bearer token in your client's connection settings:
 
 ```json
 {
@@ -38,6 +38,8 @@ The endpoint is `https://YOUR-STARTSHIP/api/mcp`, using the MCP Streamable HTTP 
 ```
 
 For example, with Claude Code: `claude mcp add --transport http startship https://YOUR-STARTSHIP/api/mcp --header "Authorization: Bearer sst_…"`.
+
+To check the connection without changing anything, run `whoami` to verify the account, then `list_workspaces` to confirm the token can see the intended workspace.
 
 Tools run as the token's owner through the regular API, so they obey the same permissions and appear in the same activity logs. Workspaces, projects and containers can be named by ID or unique name.
 

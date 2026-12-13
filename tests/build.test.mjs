@@ -35,6 +35,9 @@ test('build publishes a linked, searchable static site and LLM files', t => {
   const html = read('start/installation/index.html');
   assert.match(html, /<link rel="canonical" href="https:\/\/docs\.startship\.sh\/start\/installation\/"/);
   assert.match(html, /"@type":"TechArticle".*"@type":"BreadcrumbList"/);
+  assert.match(html, /<meta name="description" content="[^"]+">/);
+  assert.match(html, /<meta property="og:title" content="Install Startship[^"]*">/);
+  assert.match(html, /<meta property="og:url" content="https:\/\/docs\.startship\.sh\/start\/installation\/">/);
   assert.match(html, /<h2 id="docker-compose">/);
   assert.match(html, /<h2>Linked from<\/h2>\s*<ul>.*>Startship documentation<\/a>/);
   assert.match(html, /<span class="hljs-/);
@@ -53,4 +56,24 @@ test('build publishes a linked, searchable static site and LLM files', t => {
   assert.match(read('guides/recovery/index.md'), /^# Operational recovery\n/);
   assert.match(read('llms.txt'), /https:\/\/docs\.startship\.sh\/guides\/recovery\/index\.md/);
   assert.ok(search.find(page => page.route === recoveryRoute).headings.some(heading => heading.id === 'daemon-crash-or-docker-outage'));
+
+  const origin = 'https://docs.startship.sh';
+  const homepage = read('index.html');
+  for (const part of [/<header class="top">([\s\S]*?)<\/header>/, /<footer class="footer">([\s\S]*?)<\/footer>/, /<div class="prose">([\s\S]*?)<\/div>/]) {
+    assert.match(homepage.match(part)[1], /<a [^>]*href="https:\/\/startship\.sh">/);
+  }
+  assert.equal(read('robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`);
+  assert.deepEqual([...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]),
+    search.map(page => origin + page.route));
+
+  const llms = read('llms.txt');
+  assert.match(llms, /^# Startship\n\n> [^\n]+\n\n## Overview\n\n/);
+  assert.match(llms, /- \[Complete documentation\]\(https:\/\/docs\.startship\.sh\/llms-full\.txt\): [^\n]+/);
+  assert.match(llms, /- \[Startship website\]\(https:\/\/startship\.sh\): [^\n]+/);
+  const full = read('llms-full.txt');
+  for (const { route, title, description } of search) {
+    assert.ok(llms.includes(`- [${title}](${origin}${route}index.md): ${description}\n`), route);
+    const raw = read(`.${route}index.md`);
+    assert.ok(full.includes(raw.replace('\n\n', `\n\nSource: ${origin}${route}\n\n`)), route);
+  }
 });
