@@ -4,6 +4,8 @@ English documentation and a Markdown-to-static-HTML builder for [docs.startship.
 
 This site documents [Startship v0.24.0](https://github.com/sammwyy/startship/releases/tag/v0.24.0). To run Startship itself, start with the [installation guide](https://docs.startship.sh/start/installation/). The Linux installer and Docker Compose both provision a private PostgreSQL database for the control plane.
 
+To connect an MCP client to your instance, see [Access tokens and MCP](https://docs.startship.sh/api/mcp/). The documentation site also publishes a [sitemap](https://docs.startship.sh/sitemap.xml), an [LLM index](https://docs.startship.sh/llms.txt), and the [complete docs as Markdown](https://docs.startship.sh/llms-full.txt).
+
 ## Build and preview
 
 Use Node.js 22 or later:
@@ -39,4 +41,4 @@ The guides and brand assets are adapted from [Startship](https://github.com/samm
 
 ## Deploy
 
-The [Docs workflow](.github/workflows/docs.yml) tests and builds pull requests, then publishes `dist/` through GitHub Pages on pushes to `main`. Set **Settings → Pages → Source** to **GitHub Actions**, set **Custom domain** to `docs.startship.sh`, and point the domain's DNS CNAME to `sammwyy.github.io`. Enable **Enforce HTTPS** after GitHub verifies the domain and provisions the certificate. The site build emits a matching `CNAME`.
+The [Docs workflow](.github/workflows/docs.yml) tests and builds pull requests and attempts to publish `dist/` through GitHub Pages on pushes to `main`. The public documentation address is [docs.startship.sh](https://docs.startship.sh); serve the contents of `dist/` at that address. The build emits a matching `CNAME` for GitHub Pages.

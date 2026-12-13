@@ -7,6 +7,7 @@ order: 0
 Startship is a self-hosted deployment platform for web apps, APIs, and static sites. Deploy from Git or ZIP, run applications and managed services on a server you control, and route traffic through your own domains with HTTPS.
 
 These guides cover [Startship v0.24.0](https://github.com/sammwyy/startship/releases/tag/v0.24.0).
+Visit the [Startship website](https://startship.sh) for a product overview.
 
 ## Start here
 
