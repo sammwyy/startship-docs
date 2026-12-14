@@ -5,6 +5,7 @@ import GithubSlugger from 'github-slugger';
 import hljs from 'highlight.js/lib/common';
 import MarkdownIt from 'markdown-it';
 import { parse } from 'yaml';
+import { loadBrand } from './brand.mjs';
 import { renderPage } from './layout.mjs';
 
 export const root = fileURLToPath(new URL('../', import.meta.url));
@@ -116,7 +117,7 @@ function renderContent(page) {
   }
 }
 
-export function build({ input = root, output = join(root, 'dist') } = {}) {
+export async function build({ input = root, output = join(root, 'dist'), brandingUrl } = {}) {
   const content = join(input, 'content');
   const publicDir = join(input, 'public');
   const pages = files(content).filter(path => path.endsWith('.md')).map(path =>
@@ -127,6 +128,7 @@ export function build({ input = root, output = join(root, 'dist') } = {}) {
   if (pages[0]?.route !== '/') throw new Error('Missing content/index.md');
   connectPages(pages, publicDir);
 
+  const brand = await loadBrand(brandingUrl);
   rmSync(output, { recursive: true, force: true });
   cpSync(publicDir, output, { recursive: true });
   const emit = (path, body) => {
@@ -134,6 +136,7 @@ export function build({ input = root, output = join(root, 'dist') } = {}) {
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, body);
   };
+  for (const [file, body] of Object.entries(brand)) emit(`brand/${file}`, body);
   const raw = page => `${page.route}index.md`;
   const llmLink = page => `- [${page.title}](${site}${raw(page)}): ${page.description}`;
   for (const page of pages) {
@@ -158,4 +161,4 @@ export function build({ input = root, output = join(root, 'dist') } = {}) {
   return pages.length;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) build();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await build();
