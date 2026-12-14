@@ -9,6 +9,7 @@ const mime = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8', '.json': 'application/json',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
+  '.ico': 'image/vnd.microsoft.icon', '.webmanifest': 'application/manifest+json',
   '.xml': 'application/xml', '.txt': 'text/plain; charset=utf-8',
   '.md': 'text/plain; charset=utf-8',
 };
@@ -64,20 +65,21 @@ export function createPreviewServer(output) {
   });
 }
 
-function startPreview() {
+async function startPreview() {
   const output = join(root, 'dist');
   const port = Number(process.env.PORT || 4173);
-  build();
+  await build();
   let pending;
+  let rebuild = Promise.resolve();
   for (const directory of ['content', 'public']) {
     watch(join(root, directory), { recursive: true }, () => {
       clearTimeout(pending);
       pending = setTimeout(() => {
-        try { build(); } catch (error) { console.error(error.message); }
+        rebuild = rebuild.then(() => build()).catch(error => console.error(error.message));
       }, 100);
     });
   }
   createPreviewServer(output).listen(port, '127.0.0.1', () => console.log(`Docs preview: http://127.0.0.1:${port}`));
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) startPreview();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await startPreview();

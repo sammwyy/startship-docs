@@ -13,6 +13,7 @@ test('preview survives missing output during a rebuild and serves the regenerate
     mkdirSync(output);
     writeFileSync(join(output, '404.html'), '<h1>Not found</h1>');
     writeFileSync(join(output, 'index.html'), '<h1>Overview</h1>');
+    writeFileSync(join(output, 'site.webmanifest'), '{}');
   };
   buildFixture();
   const server = createPreviewServer(output).listen(0, '127.0.0.1');
@@ -37,5 +38,6 @@ test('preview survives missing output during a rebuild and serves the regenerate
   const restored = await get('/');
   assert.equal(restored.status, 200);
   assert.equal(await restored.text(), '<h1>Overview</h1>');
+  assert.equal((await get('/site.webmanifest')).headers.get('content-type'), 'application/manifest+json');
   assert.equal((await get('/missing/')).status, 404);
 });

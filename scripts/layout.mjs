@@ -97,14 +97,22 @@ export function renderPage(page, pages, html, { site, landing, sections }) {
   <meta property="og:title" content="${escape(title)}">
   <meta property="og:description" content="${escape(description)}">
   <meta property="og:url" content="${url}">
-  <meta property="og:image" content="${site}/assets/github-social-preview.jpg">
+  <meta property="og:image" content="${site}/brand/og-image.png">
   <meta property="og:image:alt" content="Startship">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${escape(title)}">
   <meta name="twitter:description" content="${escape(description)}">
-  <meta name="twitter:image" content="${site}/assets/github-social-preview.jpg">
+  <meta name="twitter:image" content="${site}/brand/og-image.png">
   <script type="application/ld+json">${structured}</script>` : '<meta name="robots" content="noindex">'}
-  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/brand/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/brand/favicon-16x16.png" type="image/png" sizes="16x16">
+  <link rel="icon" href="/brand/favicon-32x32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="/brand/favicon-48x48.png" type="image/png" sizes="48x48">
+  <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+  <link rel="manifest" href="/brand/site.webmanifest">
+  <meta name="theme-color" content="#0D1112">
+  <link rel="stylesheet" href="/brand/tokens.css">
   <link rel="stylesheet" href="/assets/site.css">
   <script>try{const theme=localStorage.getItem('startship-docs-theme');if(theme==='light'||theme==='dark')document.documentElement.dataset.theme=theme}catch{}</script>
   <script type="module" src="/assets/site.js"></script>
@@ -136,7 +144,7 @@ export function renderPage(page, pages, html, { site, landing, sections }) {
         ${pagination(page, pages)}
       </article>` : '<div class="article-header"><div class="eyebrow">404</div><h1>Page not found</h1><p>This page may have moved or the address may be incorrect.</p><a class="button-primary" href="/">Back to documentation</a></div>'}
       <footer class="footer">
-        <div><img width="24" height="24" src="/assets/mark-brand.svg" alt=""> <strong>Startship</strong> <span>Self-hosted deployment.</span></div>
+        <div><img width="24" height="24" src="/brand/mark-brand.svg" alt=""> <strong>Startship</strong> <span>Self-hosted deployment.</span></div>
         <nav aria-label="More about Startship"><a href="${landing}">Website</a><a href="${repo}">GitHub</a><a href="https://github.com/sponsors/sammwyy">Sponsor</a><a href="/llms.txt">LLM index</a></nav>
         <p>Developed by <a href="https://github.com/sammwyy">Sammwy</a> · <a href="https://github.com/startship-sh">Startship organization</a></p>
       </footer>
