@@ -126,7 +126,7 @@ export function renderPage(page, pages, html, { site, landing, sections }) {
       <button id="search-button" class="search-button" type="button" aria-haspopup="dialog" aria-label="Search documentation" hidden>${icon('search')}<span>Search documentation</span><kbd>Ctrl K</kbd></button>
       <nav class="top-links" aria-label="Project">
         <a class="website-link" href="${landing}">Website ${icon('external')}</a>
-        <a class="stars" href="${repo}" aria-label="Startship on GitHub">${icon('star')} <span>GitHub</span></a>
+        <a class="stars" href="${repo}" aria-label="Startship on GitHub">${icon('star')} <span>GitHub</span><span id="star-count" hidden></span></a>
         <button class="icon-button theme-button" type="button" aria-label="Toggle dark theme" aria-pressed="false" hidden>${icon('sun')}${icon('moon')}</button>
       </nav>
     </div>

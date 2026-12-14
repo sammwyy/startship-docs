@@ -115,3 +115,14 @@ document.addEventListener('keydown', event => {
     menu.focus();
   }
 });
+
+fetch('https://api.github.com/repos/sammwyy/startship', { signal: AbortSignal.timeout(3500) })
+  .then(response => response.ok ? response.json() : null)
+  .then(repo => {
+    if (!Number.isSafeInteger(repo?.stargazers_count)) return;
+    const count = document.querySelector('#star-count');
+    count.textContent = new Intl.NumberFormat('en', { notation: 'compact' }).format(repo.stargazers_count);
+    count.closest('a').setAttribute('aria-label', `Startship on GitHub, ${repo.stargazers_count} stars`);
+    count.hidden = false;
+  })
+  .catch(() => {});
