@@ -32,36 +32,70 @@ For redirects, URL rewrites, or response headers, use [routing rules](/guides/en
 
 - Create a database or cache under workspace **Services**. In the project, app or service, use **Connections** to link it (each link gets its own private network and hostname), then redeploy so the running container receives the connection settings. To let several resources talk to each other, add them to a workspace **Network**. Keep services private unless you need external access.
 - Use workspace **Volumes** for persistent storage, and **Backups** to schedule copies for a service backed by a volume.
-- To deploy matching GitHub pushes automatically, enable push deployment in the project overview and use the signed webhook URL and secret shown under **Source**. The webhook endpoint must be reachable by GitHub; do not expose raw dashboard port 9000 just for this.
+- To deploy matching GitHub pushes automatically, set up [GitHub webhook delivery](#github-webhook-urls), then enable [deployments on push](#control-deployments-on-push).
 
 ## Connect a GitHub account
 
-Open **Account settings → Connections**, then **Connect GitHub**. If an organization
-should own the GitHub App, enter its login first. On GitHub, create the App,
-then install it on an account or organization you manage, authorizing all or
-selected repositories (including private repositories). GitHub may require an
-organization owner to approve the installation. The App permits installation
-on other accounts so you can use the same connection with multiple
-organizations. Share its installation link only with intended administrators.
+A Platform Admin creates or registers one GitHub App for the Startship
+instance. In your workspace, open **Integrations → Connect GitHub**, then
+install the App on an account or organization you manage and grant it access
+to the repositories you want to deploy. GitHub may require an organization
+owner to approve the installation.
 
-Choose **GitHub** in a project's source form to search your installations.
-The project uses the installation linked by the person who selected the
-repository, even when another member deploys it or a webhook queues a build.
-If you disconnect the App or revoke the repository on GitHub, select an
-authorized repository again before cloning. A manual Git URL and token are
-still supported.
+Choose **GitHub** in the project's source form and select a repository from a
+workspace installation. The App sends signed events for those repositories
+through its shared webhook; don't add a repository webhook for an App-connected
+project. If you disconnect the installation or revoke repository access,
+select an authorized source again before deploying.
 
-GitHub must be able to reach the dashboard over HTTPS. Startship uses the
-configured dashboard domain (`STARTSHIP_DASHBOARD_DOMAIN`) when present;
-otherwise it uses the hostname and scheme of the API request. Use the public
-dashboard URL for the setup, not a local address or admin socket. The App
-delivers signed events automatically, so don't add a second manual webhook for
-the same project.
+## GitHub webhook URLs
 
-In project settings, both App and manually configured webhook pushes respect
-branch globs, path includes/excludes, and skip markers. Production still
-deploys only from the configured branch; other branches require previews to be
-enabled. `*` matches within a segment and `**` matches any number of segments.
+In Startship v0.31.1, the URL depends on the source and on whether you configured
+a separate **Public webhook URL**:
+
+| Configure this in GitHub | Using a separate public webhook host | Using a dashboard reachable from GitHub |
+| --- | --- | --- |
+| GitHub App settings, for projects connected through the App | `https://hooks.example.com/_public/webhooks/github/app` | `https://dashboard.example.com/api/webhooks/github/app` |
+| Repository settings, for a project connected by Git URL | `https://hooks.example.com/_public/webhooks/github/<project-id>` | `https://dashboard.example.com/api/webhooks/github/<project-id>` |
+
+Replace the example host and use the Startship project ID, not the GitHub
+repository name or ID. A separate public webhook host lets you keep the
+dashboard private. Keep raw dashboard port 9000 private either way.
+
+**Public webhook URL** under **System → Network → Dashboard** tells Startship
+where to receive webhooks. A detected address is only a suggestion, not a
+reachability check. **Create GitHub App** supplies the App webhook URL when
+creating a new App; browser callbacks still use the dashboard address.
+For a manually registered App, use the webhook URL shown in Startship's App
+settings and the App's webhook secret, not a project secret.
+Creating a project doesn't create a repository webhook in GitHub, and saving or
+changing the public URL doesn't update existing App or repository hooks.
+If you move the endpoint, edit the corresponding webhook URL in GitHub.
+
+## Add a repository webhook manually
+
+1. For a Git URL source, open the project's **Source → GitHub webhook** and copy the **Payload URL** and **Webhook secret**. The displayed URL uses the dashboard address. If you configured a separate public webhook host, use that host and the `/_public/webhooks/github/<project-id>` path from the table instead.
+2. In the GitHub repository, open **Settings → Webhooks → Add webhook**. Paste the project endpoint into **Payload URL**, select `application/json` as **Content type**, and paste the project's **Webhook secret** into **Secret**. Select **Just the push event** and leave **Active** checked.
+3. Enable deployments on push, then push a commit to the tracked branch. Check **Recent Deliveries** in GitHub for delivery status and **Latest GitHub push** under **Source** for Startship's deployment decision.
+
+If a repository ping returns `401 invalid signature`, check that it went to
+the project-ID URL, not the App's `/app` URL. Set the project secret so GitHub
+sends `X-Hub-Signature-256`, and select `application/json` instead of
+`application/x-www-form-urlencoded`. A successful ping checks delivery; it
+doesn't trigger a deploy.
+
+## Control deployments on push
+
+In the project, open **Environment**, select the target (for example,
+**Production**), and under **Settings → Target settings**, set **Source ref**
+to the project default branch or a specific branch. Check or uncheck **Deploy
+on matching pushes** and save. Turning it off doesn't remove the GitHub webhook.
+
+Both App and manual webhook pushes respect project [webhook filters](/cli/commands/#github-repositories-and-webhook-filters)
+for branch globs, path includes/excludes, and skip markers. A branch filter
+doesn't change which branch a target tracks. To deploy another branch, set up
+a persistent environment tracking it or enable previews.
+`*` matches within a segment and `**` matches any number of segments.
 A push passes path filtering if at least one reported added, modified, or
 removed file matches an include (if set) and no exclude for that file.
 By default, a head commit message containing `[skip ci]` or `[ci skip]` skips
