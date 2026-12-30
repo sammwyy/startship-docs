@@ -73,6 +73,16 @@ test('build publishes a linked, searchable static site and LLM files', async t =
   assert.match(html, /<h2 id="docker-compose">/);
   assert.match(html, /<h2>Linked from<\/h2>\s*<ul>.*>Startship documentation<\/a>/);
   assert.match(html, /<span class="hljs-/);
+  const firstDeployment = read('start/first-deployment/index.html');
+  for (const base of [
+    'https://hooks.example.com/_public/webhooks/github',
+    'https://dashboard.example.com/api/webhooks/github',
+  ]) {
+    for (const target of ['app', '&lt;project-id&gt;']) {
+      assert.ok(firstDeployment.includes(`<code>${base}/${target}</code>`));
+    }
+  }
+  assert.ok(firstDeployment.includes('<h2 id="add-a-repository-webhook-manually">'));
   assert.match(read('start/installation/index.md'), /^# Install Startship\n/);
   assert.match(read('llms.txt'), /https:\/\/docs\.startship\.sh\/start\/installation\/index\.md/);
   assert.match(read('llms-full.txt'), /^# Startship documentation\n\nSource: https:\/\/docs\.startship\.sh\/\n/);

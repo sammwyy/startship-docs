@@ -174,11 +174,15 @@ startship projects source website '{"github":{"integration_id":"INTEGRATION","re
 startship projects update website '{"webhook_filters":{"branches":["main","feature/**"],"include_paths":["src/**"],"exclude_paths":["src/docs/**"],"skip_markers":["[skip ci]","[ci skip]"]}}'
 ```
 
-GitHub sends every event to the single `/api/webhooks/github/app` endpoint.
-Startship verifies the signature, records the delivery once, and deploys only
-projects whose source references an active integration in the same workspace,
-at the exact pushed commit. Each clone uses a short-lived token scoped to one
-repository with read-only contents access.
+GitHub App events go to the shared App webhook URL shown by
+`startship github app`: `https://hooks.example.com/_public/webhooks/github/app`
+with a separate public webhook host, or
+`https://dashboard.example.com/api/webhooks/github/app` through the dashboard.
+This isn't the [URL for a manually configured repository webhook](/start/first-deployment/#add-a-repository-webhook-manually).
+Startship verifies the signature, records the delivery once, and deploys
+eligible projects whose source references an active integration in the same
+workspace, at the exact pushed commit. Each clone uses a short-lived token
+scoped to one repository with read-only contents access.
 
 Disconnecting an integration stops its webhooks and future source fetches; it
 doesn't uninstall the App on GitHub. Projects whose repository is no longer

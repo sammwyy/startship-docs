@@ -53,7 +53,7 @@ Set `x-startship-artifacts` to a list of output globs under a YAML job to publis
 
 ## Triggers and versions
 
-Use manual builds, pushes to the default branch, tag pushes, or both. GitHub App projects listen on the platform GitHub App's existing webhook. For an HTTPS GitHub repository without an App connection, configure the project-specific webhook URL and signing secret shown in Settings, with JSON payloads and push events.
+Use manual builds, pushes to the default branch, tag pushes, or both. GitHub App projects listen on the platform GitHub App's existing webhook. For an HTTPS GitHub repository without an App connection, configure a webhook in the repository's GitHub settings with the project-specific URL and signing secret shown in Build Bot settings. Select `application/json` and push events. If you use a separate public webhook host, use the [project-ID URL on that host](/start/first-deployment/#github-webhook-urls) with the Build Bot project ID.
 
 Versions can use the triggered tag (or latest reachable tag, with a commit SHA fallback), the checked-out commit SHA, a trimmed file, the first capture group of a regex matched against a file, or a version supplied at manual trigger time. Versions must be single URL-safe segments.
 
